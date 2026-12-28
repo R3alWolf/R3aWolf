@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Keybind Studio — QWERTZ</title>
+  <style>
+    :root {
+      --bg: #070b18;
+      --panel: #0e162b;
+      --panel-2: #131e38;
+      --border: rgba(148, 163, 184, 0.18);
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #3b82f6;
+      --movement: #22c55e;
+      --combat: #ef4444;
+      --building: #f97316;
+      --comm: #06b6d4;
+      --ui: #6366f1;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      height: auto;
+      overflow-x: hidden;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-y pan-x;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    body { padding: 10px 10px 120px; }
+    .app { max-width: 1400px; margin: 0 auto; display: flex; flex-direction: column; gap: 10px; }
+    .topbar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+      background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 8px 12px;
+    }
+    .brand { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 15px; }
+    .badge { font-size: 11px; padding: 2px 7px; border-radius: 999px; background: rgba(59,130,246,.18); color: #93c5fd; border: 1px solid rgba(59,130,246,.35); }
+    .controls { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    button {
+      background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 6px 10px; font-size: 12px; cursor: pointer; font-weight: 600;
+      touch-action: manipulation;
+    }
+    button:hover { border-color: rgba(148,163,184,.45); }
+    button.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .tabs {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 6px 10px;
+    }
+    .tab-list { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .stage {
+      display: flex; gap: 12px; align-items: center;
+      background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 12px;
+      overflow-x: auto; -webkit-overflow-scrolling: touch;
+    }
+    .stage.right-handed { flex-direction: row-reverse; }
+
+    /* Echte Gaming-Maus Optik */
+    .mouse-wrap {
+      flex: 0 0 156px;
+      background: linear-gradient(180deg, #101a33 0%, #0b1224 100%);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .mouse-header { font-size: 11px; color: var(--muted); display: flex; justify-content: space-between; align-items: center; }
+    .mouse-shell {
+      position: relative;
+      width: 100%;
+      height: 215px;
+      border-radius: 56px 56px 46px 46px / 68px 68px 38px 38px;
+      background: radial-gradient(circle at 50% 22%, #1d2c4f 0%, #0d162c 72%);
+      border: 1.5px solid rgba(148,163,184,.28);
+      box-shadow: inset 0 2px 10px rgba(255,255,255,.05), 0 8px 20px rgba(0,0,0,.35);
+      overflow: visible;
+    }
+    .m-zone {
+      position: absolute;
+      border: 1px solid rgba(148,163,184,.25);
+      background: rgba(15,23,42,.72);
+      color: var(--text);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      padding: 3px;
+      text-align: center;
+      transition: border-color .15s, transform .12s;
+    }
+    .m-zone:hover { border-color: rgba(255,255,255,.55); }
+    .m-zone.selected { outline: 2px solid #fff; z-index: 3; }
+    .m-zone .k-lbl { font-size: 9px; color: var(--muted); line-height: 1; }
+    .m-zone .k-act { font-size: 9px; font-weight: 700; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    .m-lmb { top: 8px; left: 8px; width: 56px; height: 78px; border-radius: 46px 6px 6px 6px; }
+    .m-rmb { top: 8px; right: 8px; width: 56px; height: 78px; border-radius: 6px 46px 6px 6px; }
+    .m-mmb { top: 28px; left: 50%; transform: translateX(-50%); width: 22px; height: 42px; border-radius: 999px; z-index: 2; background: #1e293b; }
+    .m-mmb.selected { transform: translateX(-50%); }
+
+    /* Seitenknöpfe MB4/MB5: im Linkshänder-Modus rechts am Daumen, im Rechtshänder-Modus links */
+    .m-side {
+      position: absolute;
+      right: -12px;
+      width: 18px;
+      height: 36px;
+      border-radius: 6px;
+      background: #172340;
+      border: 1px solid rgba(148,163,184,.35);
+      writing-mode: vertical-rl;
+      font-size: 8px;
+    }
+    .stage.right-handed .m-side { left: -12px; right: auto; }
+    .m-mb5 { top: 96px; }
+    .m-mb4 { top: 138px; }
+
+    .m-label-center {
+      position: absolute;
+      top: 122px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 10px;
+      letter-spacing: .12em;
+      color: rgba(148,163,184,.45);
+      pointer-events: none;
+      font-weight: 700;
+    }
+
+    .mouse-wheel-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .m-scroll { height: 34px; border-radius: 8px; position: static; }
+
+    .kb { flex: 1; display: flex; flex-direction: column; gap: 5px; min-width: 720px; }
+    .kb-row { display: flex; gap: 4px; }
+    .key {
+      flex: 1; min-width: 34px; height: 44px; background: var(--panel-2);
+      border: 1px solid var(--border); border-radius: 7px; padding: 4px 5px;
+      display: flex; flex-direction: column; justify-content: space-between;
+      cursor: pointer; text-align: left;
+    }
+    .key.w15 { flex: 1.5; }
+    .key.w175 { flex: 1.75; }
+    .key.w6 { flex: 6; }
+    .key .k-lbl { font-size: 10px; color: var(--muted); line-height: 1; }
+    .key .k-act { font-size: 10px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .key.selected { outline: 2px solid #fff; }
+
+    .cat-movement { border-color: var(--movement); box-shadow: inset 0 0 0 1px rgba(34,197,94,.35); }
+    .cat-combat { border-color: var(--combat); box-shadow: inset 0 0 0 1px rgba(239,68,68,.35); }
+    .cat-building { border-color: var(--building); box-shadow: inset 0 0 0 1px rgba(249,115,22,.35); }
+    .cat-comm { border-color: var(--comm); box-shadow: inset 0 0 0 1px rgba(6,182,212,.35); }
+    .cat-ui { border-color: var(--ui); box-shadow: inset 0 0 0 1px rgba(99,102,241,.35); }
+
+    .grid-2 { display: grid; grid-template-columns: 1.2fr 1fr; gap: 10px; }
+    @media (max-width: 900px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 12px; }
+    .editor-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+    input, select {
+      background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 6px 9px; font-size: 12px;
+    }
+    .sheet { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; margin-top: 8px; }
+    .sheet-item { background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px; padding: 8px; font-size: 12px; }
+    .muted { color: var(--muted); font-size: 12px; }
+    .status { font-size: 11px; color: #86efac; }
+    @media print {
+      body { background: #fff; color: #000; padding: 0; }
+      .topbar, .tabs, .editor-card, button { display: none !important; }
+      .card, .stage, .sheet-item { background: #fff; color: #000; border-color: #cbd5e1; }
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+  <div class="topbar">
+    <div class="brand">
+      <span>Keybind Studio</span>
+      <span class="badge">QWERTZ</span>
+      <span class="status" id="saveStatus">Lokal gespeichert</span>
+    </div>
+    <div class="controls">
+      <button id="btnLeft" class="active">Linkshänder</button>
+      <button id="btnRight">Rechtshänder</button>
+      <button id="btnCopy">.txt kopieren</button>
+      <button id="btnDownload">.txt laden</button>
+      <button id="btnPrint">PDF / Drucken</button>
+      <button id="btnReset">Profil Reset</button>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <div class="tab-list" id="tabList"></div>
+    <button id="btnAddTab">+ Tab</button>
+  </div>
+
+  <div class="stage" id="stage">
+    <div class="mouse-wrap">
+      <div class="mouse-header"><span>MAUS</span><span id="mouseSideLabel">Links</span></div>
+      <div class="mouse-shell">
+        <div class="m-zone m-lmb" data-key="LMB"><span class="k-lbl">LMB</span><span class="k-act" id="mact-LMB">—</span></div>
+        <div class="m-zone m-rmb" data-key="RMB"><span class="k-lbl">RMB</span><span class="k-act" id="mact-RMB">—</span></div>
+        <div class="m-zone m-mmb" data-key="MMB"><span class="k-lbl">MMB</span><span class="k-act" id="mact-MMB"></span></div>
+        <div class="m-zone m-side m-mb5" data-key="MB5"><span class="k-lbl">MB5</span></div>
+        <div class="m-zone m-side m-mb4" data-key="MB4"><span class="k-lbl">MB4</span></div>
+        <div class="m-label-center" id="mouseHandLabel">LINKS</div>
+      </div>
+      <div class="mouse-wheel-row">
+        <div class="m-zone m-scroll" data-key="MWU"><span class="k-lbl">MWU</span><span class="k-act" id="mact-MWU">—</span></div>
+        <div class="m-zone m-scroll" data-key="MWD"><span class="k-lbl">MWD</span><span class="k-act" id="mact-MWD">—</span></div>
+      </div>
+    </div>
+    <div class="kb" id="keyboard"></div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card editor-card">
+      <strong>Taste bearbeiten</strong>
+      <div class="muted" id="selectedLabel">Wähle eine Taste auf Tastatur oder Maus aus.</div>
+      <div class="editor-row">
+        <input id="actionInput" type="text" placeholder="Aktion (z. B. Wall, Slot 1)" style="flex:1;min-width:160px;" />
+        <select id="catInput">
+          <option value="movement">Movement</option>
+          <option value="combat">Combat</option>
+          <option value="building">Building</option>
+          <option value="comm">Communication</option>
+          <option value="ui">Interface</option>
+        </select>
+        <button id="btnSaveBind" class="active">Übernehmen</button>
+        <button id="btnCapture">Taste drücken…</button>
+        <button id="btnClearBind">Leeren</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <strong>Hinweis (lokal & Freunde)</strong>
+      <p class="muted" style="margin:6px 0 0;">
+        Linkshänder- und Rechtshänder-Profile werden getrennt im Browser gespeichert. Wenn du die Datei an Freunde schickst, hat jeder eigene Binds ohne Sync. Für Backups nutze <strong>.txt kopieren</strong> oder <strong>PDF / Drucken</strong>.
+      </p>
+    </div>
+  </div>
+
+  <div class="card">
+    <strong>Cheat Sheet</strong>
+    <div class="sheet" id="cheatSheet"></div>
+  </div>
+</div>
+
+<script>
+const STORAGE_KEY = 'keybind_studio_profiles_v1';
+
+const ROWS = [
+  ['Esc','F1','F2','F3','F4','F5','F6','F7','F8','F9','F10','F11','F12','Entf'],
+  ['^','1','2','3','4','5','6','7','8','9','0','ß','´','Backspace'],
+  ['Tab','Q','W','E','R','T','Z','U','I','O','P','Ü','+','Enter'],
+  ['Caps','A','S','D','F','G','H','J','K','L','Ö','Ä','#'],
+  ['Shift','<','Y','X','C','V','B','N','M',',','.','-','Shift'],
+  ['Strg','Win','Alt','Space','AltGr','Fn','Strg']
+];
+const MOUSE_KEYS = ['LMB','RMB','MMB','MB4','MB5','MWU','MWD'];
+
+const DEFAULTS = {
+  left: {
+    activeTab: 'combat',
+    tabs: [
+      { id: 'combat', name: 'Combat & Movement', binds: {
+        U:{action:'Forward',cat:'movement'}, H:{action:'Left',cat:'movement'}, J:{action:'Backward',cat:'movement'}, K:{action:'Right',cat:'movement'},
+        Space:{action:'Jump',cat:'movement'}, V:{action:'Sprint',cat:'movement'}, '.':{action:'Crouch',cat:'movement'}, N:{action:'Auto Run',cat:'movement'},
+        E:{action:'Use',cat:'combat'}, O:{action:'Reload',cat:'combat'}, L:{action:'Harvest Tool',cat:'combat'},
+        ',':{action:'Slot 1',cat:'combat'}, Alt:{action:'Slot 2',cat:'combat'}, C:{action:'Slot 3',cat:'combat'}, Z:{action:'Slot 4',cat:'combat'}, 'Ö':{action:'Slot 5',cat:'combat'},
+        Enter:{action:'Chat',cat:'comm'}, B:{action:'Emote',cat:'comm'}, M:{action:'Map',cat:'ui'}, '-':{action:'Inventory',cat:'ui'}, Esc:{action:'Menu',cat:'ui'}
+      }},
+      { id: 'build', name: 'Building & Editing', binds: {
+        U:{action:'Forward',cat:'movement'}, H:{action:'Left',cat:'movement'}, J:{action:'Backward',cat:'movement'}, K:{action:'Right',cat:'movement'},
+        Space:{action:'Jump',cat:'movement'}, V:{action:'Sprint',cat:'movement'}, '.':{action:'Crouch',cat:'movement'},
+        MB4:{action:'Wall',cat:'building'}, MB5:{action:'Stairs',cat:'building'}, I:{action:'Floor',cat:'building'}, X:{action:'Roof',cat:'building'},
+        G:{action:'Edit',cat:'building'}, Z:{action:'Trap',cat:'building'}, O:{action:'Rotate',cat:'building'}, L:{action:'Harvest Tool',cat:'combat'}
+      }}
+    ]
+  },
+  right: {
+    activeTab: 'combat',
+    tabs: [
+      { id: 'combat', name: 'Combat & Movement', binds: {
+        W:{action:'Forward',cat:'movement'}, A:{action:'Left',cat:'movement'}, S:{action:'Backward',cat:'movement'}, D:{action:'Right',cat:'movement'},
+        Space:{action:'Jump',cat:'movement'}, Shift:{action:'Sprint',cat:'movement'}, C:{action:'Crouch',cat:'movement'},
+        E:{action:'Use',cat:'combat'}, R:{action:'Reload',cat:'combat'}, '1':{action:'Slot 1',cat:'combat'}, '2':{action:'Slot 2',cat:'combat'},
+        '3':{action:'Slot 3',cat:'combat'}, '4':{action:'Slot 4',cat:'combat'}, '5':{action:'Slot 5',cat:'combat'}, M:{action:'Map',cat:'ui'}, Tab:{action:'Inventory',cat:'ui'}
+      }},
+      { id: 'build', name: 'Building & Editing', binds: {
+        W:{action:'Forward',cat:'movement'}, A:{action:'Left',cat:'movement'}, S:{action:'Backward',cat:'movement'}, D:{action:'Right',cat:'movement'},
+        Space:{action:'Jump',cat:'movement'}, MB4:{action:'Wall',cat:'building'}, MB5:{action:'Stairs',cat:'building'},
+        Q:{action:'Floor',cat:'building'}, V:{action:'Roof',cat:'building'}, F:{action:'Edit',cat:'building'}, R:{action:'Rotate',cat:'building'}
+      }}
+    ]
+  }
+};
+
+function cloneDefaults() { return JSON.parse(JSON.stringify(DEFAULTS)); }
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return { handedness: 'left', profiles: cloneDefaults() };
+    const parsed = JSON.parse(raw);
+    return {
+      handedness: parsed.handedness === 'right' ? 'right' : 'left',
+      profiles: {
+        left: parsed.profiles?.left || cloneDefaults().left,
+        right: parsed.profiles?.right || cloneDefaults().right
+      }
+    };
+  } catch {
+    return { handedness: 'left', profiles: cloneDefaults() };
+  }
+}
+
+let state = loadState();
+let selectedKey = 'U';
+let capturing = false;
+
+function saveState() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    document.getElementById('saveStatus').textContent = 'Lokal gespeichert';
+  } catch {
+    document.getElementById('saveStatus').textContent = 'Speicher eingeschränkt';
+  }
+}
+
+function activeProfile() { return state.profiles[state.handedness]; }
+function activeTab() {
+  const p = activeProfile();
+  return p.tabs.find(t => t.id === p.activeTab) || p.tabs[0];
+}
+
+function render() {
+  const isRight = state.handedness === 'right';
+  document.getElementById('stage').classList.toggle('right-handed', isRight);
+  document.getElementById('btnLeft').classList.toggle('active', !isRight);
+  document.getElementById('btnRight').classList.toggle('active', isRight);
+  document.getElementById('mouseSideLabel').textContent = isRight ? 'Rechts' : 'Links';
+  document.getElementById('mouseHandLabel').textContent = isRight ? 'RECHTS' : 'LINKS';
+
+  const p = activeProfile();
+  const tab = activeTab();
+  const binds = tab.binds;
+
+  const tabList = document.getElementById('tabList');
+  tabList.innerHTML = '';
+  p.tabs.forEach(t => {
+    const b = document.createElement('button');
+    b.textContent = t.name;
+    b.className = t.id === tab.id ? 'active' : '';
+    b.onclick = () => { p.activeTab = t.id; saveState(); render(); };
+    tabList.appendChild(b);
+  });
+
+  document.querySelectorAll('.m-zone').forEach(el => {
+    const mk = el.dataset.key;
+    const info = binds[mk];
+    el.classList.remove('selected', 'cat-movement', 'cat-combat', 'cat-building', 'cat-comm', 'cat-ui');
+    if (info) el.classList.add('cat-' + info.cat);
+    if (selectedKey === mk) el.classList.add('selected');
+    const actEl = document.getElementById('mact-' + mk);
+    if (actEl) actEl.textContent = info ? info.action : '—';
+    el.onclick = () => selectKey(mk);
+  });
+
+  const kb = document.getElementById('keyboard');
+  kb.innerHTML = '';
+  ROWS.forEach(row => {
+    const r = document.createElement('div');
+    r.className = 'kb-row';
+    row.forEach(k => {
+      const el = document.createElement('button');
+      const info = binds[k];
+      const cls = ['key'];
+      if (k === 'Space') cls.push('w6');
+      else if (['Tab','Backspace','Enter'].includes(k)) cls.push('w175');
+      else if (['Caps','Shift'].includes(k)) cls.push('w15');
+      if (info) cls.push('cat-' + info.cat);
+      if (selectedKey === k) cls.push('selected');
+      el.className = cls.join(' ');
+      el.innerHTML = `<span class="k-lbl">${k}</span><span class="k-act">${info ? info.action : ''}</span>`;
+      el.onclick = () => selectKey(k);
+      r.appendChild(el);
+    });
+    kb.appendChild(r);
+  });
+
+  const info = binds[selectedKey];
+  document.getElementById('selectedLabel').textContent = `Ausgewählt: ${selectedKey} (${state.handedness === 'left' ? 'Linkshänder' : 'Rechtshänder'} · ${tab.name})`;
+  document.getElementById('actionInput').value = info ? info.action : '';
+  document.getElementById('catInput').value = info ? info.cat : 'movement';
+
+  const sheet = document.getElementById('cheatSheet');
+  sheet.innerHTML = '';
+  Object.entries(binds).forEach(([k, v]) => {
+    if (!v || !v.action) return;
+    const item = document.createElement('div');
+    item.className = `sheet-item cat-${v.cat}`;
+    item.innerHTML = `<strong>${k}</strong><div class="muted">${v.action} · ${v.cat}</div>`;
+    sheet.appendChild(item);
+  });
+}
+
+function selectKey(k) { selectedKey = k; render(); }
+
+document.getElementById('btnLeft').onclick = () => { state.handedness = 'left'; saveState(); render(); };
+document.getElementById('btnRight').onclick = () => { state.handedness = 'right'; saveState(); render(); };
+
+document.getElementById('btnSaveBind').onclick = () => {
+  const action = document.getElementById('actionInput').value.trim();
+  const cat = document.getElementById('catInput').value;
+  const binds = activeTab().binds;
+  if (!action) delete binds[selectedKey];
+  else binds[selectedKey] = { action, cat };
+  saveState(); render();
+};
+
+document.getElementById('btnClearBind').onclick = () => {
+  delete activeTab().binds[selectedKey];
+  saveState(); render();
+};
+
+document.getElementById('btnCapture').onclick = function() {
+  capturing = true;
+  this.textContent = 'Drücke Taste…';
+};
+
+window.addEventListener('keydown', (e) => {
+  if (!capturing) return;
+  e.preventDefault();
+  const map = { ' ':'Space', 'Enter':'Enter', 'Escape':'Esc', 'Backspace':'Backspace', 'Tab':'Tab', 'Shift':'Shift', 'Control':'Strg', 'Alt':'Alt' };
+  const k = map[e.key] || (e.key.length === 1 ? e.key.toUpperCase() : e.key);
+  selectedKey = k;
+  capturing = false;
+  document.getElementById('btnCapture').textContent = 'Taste drücken…';
+  render();
+});
+
+document.getElementById('btnAddTab').onclick = () => {
+  const name = prompt('Name für neuen Tab:', 'Extras');
+  if (!name) return;
+  const p = activeProfile();
+  const id = 'tab_' + Date.now();
+  p.tabs.push({ id, name, binds: {} });
+  p.activeTab = id;
+  saveState(); render();
+};
+
+function buildTxt() {
+  const p = activeProfile();
+  const lines = [`Keybind Studio (${state.handedness === 'left' ? 'Linkshänder' : 'Rechtshänder'})`];
+  p.tabs.forEach(t => {
+    lines.push(`\n[${t.name}]`);
+    Object.entries(t.binds).forEach(([k, v]) => lines.push(`${k}: ${v.action} (${v.cat})`));
+  });
+  return lines.join('\n');
+}
+
+document.getElementById('btnCopy').onclick = async () => {
+  await navigator.clipboard?.writeText(buildTxt());
+  document.getElementById('saveStatus').textContent = '.txt kopiert';
+};
+
+document.getElementById('btnDownload').onclick = () => {
+  const blob = new Blob([buildTxt()], { type: 'text/plain;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `keybinds-${state.handedness}.txt`;
+  a.click();
+};
+
+document.getElementById('btnPrint').onclick = () => window.print();
+
+document.getElementById('btnReset').onclick = () => {
+  if (!confirm('Aktives Profil auf Standard zurücksetzen?')) return;
+  state.profiles[state.handedness] = cloneDefaults()[state.handedness];
+  saveState(); render();
+};
+
+render();
+</script>
+</body>
+</html>
